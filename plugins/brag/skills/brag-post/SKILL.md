@@ -93,6 +93,10 @@ curl -sS -H "Authorization: Bearer $BRAG_TOKEN" "$BRAG_API/categories"
   - `GEMINI.md`, `.gemini/` → `gemini-cli`
   - `.github/copilot-instructions.md` → `copilot`
   - `.windsurfrules` → `windsurf`
+  - `.agent/` (rules·workflows) → `antigravity`
+  - `.kiro/` → `kiro`
+  - `.clinerules` → `cline`
+  - 바이브 코딩 앱 빌더(Lovable, Bolt, v0, Replit, Google AI Studio, Manus 등)나 챗봇으로 만든 흔적은 코드에 잘 남지 않으니 사용자에게 묻는다. 값은 `/categories`의 `ai_tools` 목록에서 고른다.
 - 플랫폼: 웹 서비스면 `web`, 모바일이면 `android`/`ios`, 데스크톱 앱이면 `desktop`, 명령줄 도구면 `cli`, 게임이면 `game`
 
 이미 같은 프로젝트를 올린 적이 있는지 확인한다.
