@@ -1,0 +1,12 @@
+{
+  "name": "brag",
+  "version": "1.1.0",
+  "description": "작업 중인 프로젝트로 BRAG(brag.euiyun.com) 자랑글 초안을 쓰고, 승인을 받은 뒤 등록·수정합니다.",
+  "author": {
+    "name": "geniuskey",
+    "url": "https://github.com/geniuskey"
+  },
+  "homepage": "https://brag.euiyun.com/developers",
+  "repository": "https://github.com/geniuskey/brag-skills",
+  "keywords": ["brag", "showcase", "vibe-coding", "korean"]
+}
