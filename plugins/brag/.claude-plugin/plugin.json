@@ -8,5 +8,6 @@
   },
   "homepage": "https://brag.euiyun.com/developers",
   "repository": "https://github.com/geniuskey/brag-skills",
+  "license": "MIT",
   "keywords": ["brag", "showcase", "vibe-coding", "korean"]
 }

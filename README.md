@@ -30,3 +30,7 @@ Claude Code 2.1.275 이전 버전이라면 두 단계로 설치합니다.
 처음 쓸 때는 에이전트가 연결 코드와 주소를 보여 줍니다. 브라우저에서 주소를 열고 코드가 같은지 확인한 뒤 "승인"을 누르면 토큰이 `~/.config/brag/token`에 저장됩니다. 승인한 토큰은 [설정 → API 토큰](https://brag.euiyun.com/settings#api)에서 언제든 지울 수 있습니다.
 
 API 문서: https://brag.euiyun.com/developers
+
+## 라이선스
+
+[MIT](LICENSE)
