@@ -76,7 +76,7 @@ BRAG_TOKEN="${BRAG_TOKEN:-$(cat ~/.config/brag/token 2>/dev/null)}"
 curl -sS -H "Authorization: Bearer $BRAG_TOKEN" "$BRAG_API/categories"
 ```
 
-각 자랑대회(`slug`)에 대해 `url_required`(대표 URL 필수 여부), `fields`(추가 항목), 그리고 허용되는 `platforms`·`ai_tools` 값이 나온다. 열려 있는 대회가 여러 개면 프로젝트에 맞는 대회를 골라 사용자에게 확인한다. 글자 수 제한도 `limits`에서 확인한다(제목 100자, 본문 20,000자, 태그 5개).
+각 자랑대회(`slug`)에 대해 `url_required`(대표 URL 필수 여부), `fields`(추가 항목), 그리고 허용되는 `topics`(카테고리)·`platforms`·`ai_tools` 값이 나온다. 열려 있는 대회가 여러 개면 프로젝트에 맞는 대회를 골라 사용자에게 확인한다. 글자 수 제한도 `limits`에서 확인한다(제목 100자, 본문 20,000자, 태그 5개).
 
 ## 2. 프로젝트 파악
 
@@ -97,7 +97,8 @@ curl -sS -H "Authorization: Bearer $BRAG_TOKEN" "$BRAG_API/categories"
   - `.kiro/` → `kiro`
   - `.clinerules` → `cline`
   - 바이브 코딩 앱 빌더(Lovable, Bolt, v0, Replit, Google AI Studio, Manus 등)나 챗봇으로 만든 흔적은 코드에 잘 남지 않으니 사용자에게 묻는다. 값은 `/categories`의 `ai_tools` 목록에서 고른다.
-- 플랫폼: 웹 서비스면 `web`, 모바일이면 `android`/`ios`, 데스크톱 앱이면 `desktop`, 명령줄 도구면 `cli`, 게임이면 `game`
+- 카테고리(`topic`, 하나만): 무엇을 만들었는지로 고른다. 게임이면 `game`, 개발자용 도구면 `devtool`, 할 일·메모·일정 같은 도구면 `productivity`, 반복 업무를 대신하면 `automation`, 챗봇·AI 서비스면 `ai` 등. 값은 `/categories`의 `topics` 목록에서 고르고, 애매하면 사용자에게 묻는다.
+- 플랫폼(어디서 돌아가는지): 웹 서비스면 `web`, 모바일이면 `android`/`ios`, 데스크톱 앱이면 `desktop`, 명령줄 도구면 `cli`, 게임이면 `game`
 
 이미 같은 프로젝트를 올린 적이 있는지 확인한다.
 
@@ -121,59 +122,42 @@ curl -sS -H "Authorization: Bearer $BRAG_TOKEN" "$BRAG_API/me/posts"
   - `## 다음 계획`(선택)
   - 마지막에 피드백 요청 한 줄
 - **태그**: 최대 5개, 짧은 소문자 단어. 예: `["slack", "요약", "생산성"]`
-- 대회의 `fields`에 있는 항목만 채운다: `platform`, `ai_tools`(배열), `github_url`(`https://github.com/소유자/저장소` 형식, 공개 저장소일 때만)
+- 대회의 `fields`에 있는 항목만 채운다: `topic`(카테고리, 웹에서는 필수라 꼭 채운다), `platform`, `ai_tools`(배열), `github_url`(`https://github.com/소유자/저장소` 형식, 공개 저장소일 때만)
 
 본문에 Raw HTML이나 이미지는 넣지 않는다. 이미지 문법은 링크로 바뀐다. 링크는 http/https만 허용된다.
 
 ## 4. 사용자 확인
 
-등록할 내용을 그대로 보여 준다: 대회, 제목, 대표 URL, 플랫폼, AI 도구, GitHub, 태그, 본문 전체. 확인할 수 없어서 비워 두거나 추측한 부분은 따로 짚어 준다. 사용자가 명시적으로 승인하기 전에는 다음 단계로 넘어가지 않는다.
+등록할 내용을 그대로 보여 준다: 대회, 제목, 대표 URL, 카테고리, 플랫폼, AI 도구, GitHub, 태그, 본문 전체. 확인할 수 없어서 비워 두거나 추측한 부분은 따로 짚어 준다. 사용자가 명시적으로 승인하기 전에는 다음 단계로 넘어가지 않는다.
 
 ## 5. 등록
 
-JSON은 셸 문자열로 이어 붙이지 말고 임시 파일에 써서 보낸다(따옴표·줄바꿈이 깨지지 않게). 파일은 작업 디렉터리 밖의 임시 위치에 만들고 끝나면 지운다. 아래 세 단계를 **차례로, 한 단계씩 결과를 확인하며** 한다. 앞 단계가 끝나기 전에 다음 단계를 함께 보내지 않는다.
+JSON은 셸 문자열로 이어 붙이지 말고 임시 파일에 써서 보낸다(따옴표·줄바꿈이 깨지지 않게). 파일은 작업 디렉터리 밖의 임시 위치에 만들고 끝나면 지운다.
 
-1. 임시 **디렉터리**를 만들고 경로를 확인한다. `mktemp`로 파일을 만들면 빈 파일이 먼저 생겨서, 이미 있는 파일을 덮어쓰지 못하게 막는 파일 쓰기 도구(예: 읽은 적 없는 파일은 쓸 수 없는 도구)가 실패한다. 디렉터리 안의 새 파일이면 그런 문제가 없다.
-
-   ```bash
-   mktemp -d -t brag-post.XXXXXX
-   ```
-
-2. 파일 쓰기 도구로 `<위 디렉터리>/post.json`에 아래 형식의 JSON을 쓴다. 셸 변수는 명령 사이에 남지 않을 수 있으니 경로는 그대로 적는다. **쓰기가 성공했는지 확인한 뒤에** 다음 단계로 간다.
-
-   ```json
-   {
-     "category": "vibe-coding",
-     "title": "...",
-     "url": "https://...",
-     "body": "...markdown...",
-     "tags": ["...", "..."],
-     "platform": "web",
-     "ai_tools": ["claude-code"],
-     "github_url": "https://github.com/owner/repo"
-   }
-   ```
-
-3. 보낸다. 파일이 비어 있으면 보내지 않고 멈춘다.
-
-   ```bash
-   PAYLOAD_DIR="<위 디렉터리>"
-   PAYLOAD="$PAYLOAD_DIR/post.json"
-   [ -s "$PAYLOAD" ] || { echo "payload missing or empty: 2단계를 다시 하세요"; exit 1; }
-   curl -sS -w "\n%{http_code}\n" -X POST "$BRAG_API/posts" \
-     -H "Authorization: Bearer $BRAG_TOKEN" \
-     -H "Content-Type: application/json" \
-     --data-binary @"$PAYLOAD" \
-   && rm -rf "$PAYLOAD_DIR"
-   ```
-
-   전송이 실패하면 파일을 남겨 두었다가, 고쳐서 다시 보낸 뒤 지운다.
+```bash
+PAYLOAD="$(mktemp -t brag-post.XXXXXX)"
+# 파일 쓰기 도구로 PAYLOAD 경로에 아래 형식의 JSON을 쓴다:
+# {
+#   "category": "vibe-coding",
+#   "title": "...",
+#   "url": "https://...",
+#   "body": "...markdown...",
+#   "tags": ["...", "..."],
+#   "topic": "productivity",
+#   "platform": "web",
+#   "ai_tools": ["claude-code"],
+#   "github_url": "https://github.com/owner/repo"
+# }
+curl -sS -X POST "$BRAG_API/posts" \
+  -H "Authorization: Bearer $BRAG_TOKEN" \
+  -H "Content-Type: application/json" \
+  --data-binary @"$PAYLOAD"
+rm -f "$PAYLOAD"
+```
 
 성공하면 `201`과 함께 `{"id": …, "url": "https://brag.euiyun.com/p/…"}`가 온다. 그 주소를 사용자에게 알려 준다.
 
 ### 수정
-
-바꿀 필드만 담은 JSON을 등록 때와 같은 1~3단계로 새 임시 디렉터리에 쓰고, 3단계의 `POST "$BRAG_API/posts"` 대신 아래처럼 보낸다.
 
 ```bash
 curl -sS -X PATCH "$BRAG_API/posts/<id>" \
