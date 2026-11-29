@@ -131,31 +131,49 @@ curl -sS -H "Authorization: Bearer $BRAG_TOKEN" "$BRAG_API/me/posts"
 
 ## 5. 등록
 
-JSON은 셸 문자열로 이어 붙이지 말고 임시 파일에 써서 보낸다(따옴표·줄바꿈이 깨지지 않게). 파일은 작업 디렉터리 밖의 임시 위치에 만들고 끝나면 지운다.
+JSON은 셸 문자열로 이어 붙이지 말고 임시 파일에 써서 보낸다(따옴표·줄바꿈이 깨지지 않게). 파일은 작업 디렉터리 밖의 임시 위치에 만들고 끝나면 지운다. 아래 세 단계를 **차례로, 한 단계씩 결과를 확인하며** 한다. 앞 단계가 끝나기 전에 다음 단계를 함께 보내지 않는다.
 
-```bash
-PAYLOAD="$(mktemp -t brag-post.XXXXXX)"
-# 파일 쓰기 도구로 PAYLOAD 경로에 아래 형식의 JSON을 쓴다:
-# {
-#   "category": "vibe-coding",
-#   "title": "...",
-#   "url": "https://...",
-#   "body": "...markdown...",
-#   "tags": ["...", "..."],
-#   "platform": "web",
-#   "ai_tools": ["claude-code"],
-#   "github_url": "https://github.com/owner/repo"
-# }
-curl -sS -X POST "$BRAG_API/posts" \
-  -H "Authorization: Bearer $BRAG_TOKEN" \
-  -H "Content-Type: application/json" \
-  --data-binary @"$PAYLOAD"
-rm -f "$PAYLOAD"
-```
+1. 임시 **디렉터리**를 만들고 경로를 확인한다. `mktemp`로 파일을 만들면 빈 파일이 먼저 생겨서, 이미 있는 파일을 덮어쓰지 못하게 막는 파일 쓰기 도구(예: 읽은 적 없는 파일은 쓸 수 없는 도구)가 실패한다. 디렉터리 안의 새 파일이면 그런 문제가 없다.
+
+   ```bash
+   mktemp -d -t brag-post.XXXXXX
+   ```
+
+2. 파일 쓰기 도구로 `<위 디렉터리>/post.json`에 아래 형식의 JSON을 쓴다. 셸 변수는 명령 사이에 남지 않을 수 있으니 경로는 그대로 적는다. **쓰기가 성공했는지 확인한 뒤에** 다음 단계로 간다.
+
+   ```json
+   {
+     "category": "vibe-coding",
+     "title": "...",
+     "url": "https://...",
+     "body": "...markdown...",
+     "tags": ["...", "..."],
+     "platform": "web",
+     "ai_tools": ["claude-code"],
+     "github_url": "https://github.com/owner/repo"
+   }
+   ```
+
+3. 보낸다. 파일이 비어 있으면 보내지 않고 멈춘다.
+
+   ```bash
+   PAYLOAD_DIR="<위 디렉터리>"
+   PAYLOAD="$PAYLOAD_DIR/post.json"
+   [ -s "$PAYLOAD" ] || { echo "payload missing or empty: 2단계를 다시 하세요"; exit 1; }
+   curl -sS -w "\n%{http_code}\n" -X POST "$BRAG_API/posts" \
+     -H "Authorization: Bearer $BRAG_TOKEN" \
+     -H "Content-Type: application/json" \
+     --data-binary @"$PAYLOAD" \
+   && rm -rf "$PAYLOAD_DIR"
+   ```
+
+   전송이 실패하면 파일을 남겨 두었다가, 고쳐서 다시 보낸 뒤 지운다.
 
 성공하면 `201`과 함께 `{"id": …, "url": "https://brag.euiyun.com/p/…"}`가 온다. 그 주소를 사용자에게 알려 준다.
 
 ### 수정
+
+바꿀 필드만 담은 JSON을 등록 때와 같은 1~3단계로 새 임시 디렉터리에 쓰고, 3단계의 `POST "$BRAG_API/posts"` 대신 아래처럼 보낸다.
 
 ```bash
 curl -sS -X PATCH "$BRAG_API/posts/<id>" \
