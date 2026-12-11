@@ -108,6 +108,16 @@ curl -sS -H "Authorization: Bearer $BRAG_TOKEN" "$BRAG_API/me/posts"
 
 같은 작품(같은 사이트, 같은 GitHub 저장소, 같은 스토어 앱)의 글이 있으면 새 글 대신 **수정(PATCH)**으로 업데이트 소식을 반영하자고 제안한다. 한 작품은 한 번만 올릴 수 있다(숨김·삭제된 글 포함).
 
+### 요청 납품
+
+BRAG의 "만들어 주세요" 게시판(`/board/request`)에는 회원들이 만들어 달라고 올린 요청이 있다. 사용자가 요청을 보고 만들었다고 하면(예: "요청 #123 보고 만든 거야", `https://brag.euiyun.com/board/123` 링크) 그 요청을 확인한다.
+
+```bash
+curl -sS -H "Authorization: Bearer $BRAG_TOKEN" "$BRAG_API/requests/123"
+```
+
+요청의 제목과 내용을 초안과 함께 보여 주고, 등록할 때 `"request_id": 123`을 넣는다. 그러면 자랑글에 "주문 제작" 표시가 붙고 요청자와 기다리던 회원들에게 알림이 간다. 사용자가 말하지 않았는데 비슷해 보이는 요청을 골라 연결하지 않는다. 사용자가 뭘 만들지 고민 중이면 `GET $BRAG_API/requests`(기본 정렬 `open`: 아직 아무도 안 만든 요청, 기다리는 사람이 많은 순)로 수요가 있는 요청을 보여 줄 수 있다.
+
 ## 3. 초안 쓰기
 
 한국어로, 만든 사람이 직접 쓴 것처럼 1인칭으로 쓴다. 과장된 광고 문구나 이모지 남발은 피하고, 읽는 사람이 "써 보고 싶다"고 느끼게 구체적으로 쓴다.
@@ -128,7 +138,7 @@ curl -sS -H "Authorization: Bearer $BRAG_TOKEN" "$BRAG_API/me/posts"
 
 ## 4. 사용자 확인
 
-등록할 내용을 그대로 보여 준다: 대회, 제목, 대표 URL, 카테고리, 플랫폼, AI 도구, GitHub, 태그, 본문 전체. 확인할 수 없어서 비워 두거나 추측한 부분은 따로 짚어 준다. 사용자가 명시적으로 승인하기 전에는 다음 단계로 넘어가지 않는다.
+등록할 내용을 그대로 보여 준다: 대회, 제목, 대표 URL, 카테고리, 플랫폼, AI 도구, GitHub, 태그, 연결할 요청(있으면), 본문 전체. 확인할 수 없어서 비워 두거나 추측한 부분은 따로 짚어 준다. 사용자가 명시적으로 승인하기 전에는 다음 단계로 넘어가지 않는다.
 
 ## 5. 등록
 
@@ -146,7 +156,8 @@ PAYLOAD="$(mktemp -t brag-post.XXXXXX)"
 #   "topic": "productivity",
 #   "platform": "web",
 #   "ai_tools": ["claude-code"],
-#   "github_url": "https://github.com/owner/repo"
+#   "github_url": "https://github.com/owner/repo",
+#   "request_id": 123            (요청을 보고 만들었을 때만)
 # }
 curl -sS -X POST "$BRAG_API/posts" \
   -H "Authorization: Bearer $BRAG_TOKEN" \
@@ -177,6 +188,7 @@ curl -sS -X PATCH "$BRAG_API/posts/<id>" \
 | 403 | 닉네임 미설정, 이용 정지, 남의 글 수정 | 이유를 그대로 전달 |
 | 409 `duplicate` | 내가 이미 올린 작품. `duplicates`에 기존 글이 있다 | 기존 글 수정(PATCH) 제안 |
 | 409 `possible_duplicate` | 다른 회원이 이미 올린 작품. `duplicates`에 그 글들이 있다 | 사용자에게 보여 주고, 직접 만든 작품이 맞다고 확인하면 같은 요청에 `"confirm_duplicate": true`를 넣어 다시 보낸다(운영자가 검토) |
+| 400 요청 연결 | `request_id`의 요청이 없거나 삭제·숨김됨 | 사용자에게 요청 주소를 다시 확인받는다 |
 | 409 (그 밖) | 대회에서 입상한 글의 URL 변경 등 | 이유를 그대로 전달 |
 | 429 | 분당 10회 API 한도 또는 하루 작성 한도(5개, 가입 직후 2개) 초과 | 분당 한도면 60초 뒤 한 번만 재시도, 하루 한도면 내일 다시 하자고 안내 |
 | 503 | 사이트가 일시적으로 읽기 전용 | 나중에 다시 시도하자고 안내 |
